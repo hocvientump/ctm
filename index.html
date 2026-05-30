@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phân tích công thức máu</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      background: #f1f4f8;
+      color: #1f2937;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+    }
+    .container {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+      color: #0f172a;
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .grid-3 {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    input, select, textarea {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    input[type="number"] {
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .status-normal { color: #16a34a; }
+    .status-low { color: #dc2626; }
+    .status-high { color: #b45309; }
+    .status-missing { color: #475569; }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .primary { background: #2563eb; color: white; }
+    .secondary { background: #e2e8f0; color: #0f172a; }
+    .danger { background: #ef4444; color: white; }
+    .result-block {
+      display: grid;
+      gap: 16px;
+    }
+    .result-block h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #0f172a;
+    }
+    .note {
+      background: #e0f2fe;
+      border-left: 4px solid #0284c7;
+      padding: 16px;
+      border-radius: 12px;
+    }
+    .record-list {
+      list-style: none;
+      padding-left: 0;
+      margin-top: 0;
+    }
+    .record-list li {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .summary-label { font-weight: 700; }
+    @media (max-width: 680px) {
+      .summary-item { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Phân tích kết quả công thức máu</h1>
+    <p>Nhập thông tin bệnh nhân và kết quả xét nghiệm để phân tích, đánh giá và lưu trữ.</p>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>1. Thông tin bệnh nhân</h2>
+      <div class="grid grid-3">
+        <div class="input-group">
+          <label for="sex">Giới tính</label>
+          <select id="sex">
+            <option value="">Chọn giới tính</option>
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="age">Tuổi</label>
+          <input id="age" type="number" min="0" placeholder="Tuổi" />
+        </div>
+        <div class="input-group">
+          <label for="diagnosis">Chẩn đoán / Ghi chú</label>
+          <input id="diagnosis" type="text" placeholder="Ví dụ: Ho, sốt, thiếu máu..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Các chỉ số công thức máu</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Chỉ số</th>
+            <th>Giá trị</th>
+            <th>Tham chiếu</th>
+            <th>Kết quả</th>
+          </tr>
+        </thead>
+        <tbody id="parameter-table"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>5. Cài đặt & Quy tắc</h2>
+      <div class="grid">
+        <div>
+          <label for="ranges-json">Chỉnh sửa dải tham chiếu (JSON)</label>
+          <textarea id="ranges-json" rows="8" style="width:100%;font-family:monospace"></textarea>
+          <div style="margin-top:8px;display:flex;gap:8px;">
+            <button class="secondary" onclick="applyRangesFromEditor()">Áp dụng</button>
+            <button class="secondary" onclick="resetRanges()">Tải mặc định</button>
+          </div>
+        </div>
+        <div>
+          <label for="diag-json">Quy tắc chẩn đoán bổ sung (JSON)</label>
+          <textarea id="diag-json" rows="8" style="width:100%;font-family:monospace"></textarea>
+          <p style="font-size:0.9rem;color:#475569;margin:8px 0 0;">Hỗ trợ nested rules với logic AND/OR và điều kiện NOT.</p>
+          <div style="margin-top:8px;display:flex;gap:8px;">
+            <button class="secondary" onclick="applyDiagRulesFromEditor()">Áp dụng</button>
+            <button class="secondary" onclick="resetDiagRules()">Tải mặc định</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <h3>Đồng bộ quy tắc (server)</h3>
+        <label for="sync-url">URL API</label>
+        <input id="sync-url" type="text" placeholder="https://example.com/api/sync" />
+        <label for="sync-token" style="margin-top:6px;">Token (Bearer, tuỳ chọn)</label>
+        <input id="sync-token" type="text" placeholder="Bearer token nếu cần" />
+        <div style="margin-top:8px;display:flex;gap:8px;">
+          <button class="secondary" onclick="syncToServer()">Đồng bộ lên server</button>
+          <button class="secondary" onclick="pullFromServer()">Lấy quy tắc từ server</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="buttons">
+        <button class="primary" onclick="analyzeResults()">Phân tích</button>
+        <button class="secondary" onclick="saveCurrentRecord()">Lưu vào kho dữ liệu</button>
+        <button class="secondary" onclick="clearForm()">Xóa dữ liệu</button>
+        <button class="secondary" onclick="exportRecords()">Xuất dữ liệu JSON</button>
+      </div>
+    </div>
+
+    <section class="card result-block" id="results" style="display:none;">
+      <div>
+        <h2>3. Kết quả phân tích</h2>
+        <div class="note" id="final-summary"></div>
+      </div>
+      <div>
+        <h3>Nhận định theo nhóm</h3>
+        <div id="group-summaries"></div>
+      </div>
+      <div>
+        <h3>Chẩn đoán gợi ý</h3>
+        <div id="diagnoses"></div>
+      </div>
+      <div>
+        <h3>Gợi ý xét nghiệm bổ sung</h3>
+        <ul id="recommendations"></ul>
+      </div>
+      <div>
+        <h3>Ghi chú thêm</h3>
+        <p id="extra-comments"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Kho dữ liệu</h2>
+      <ul class="record-list" id="saved-records"></ul>
+      <button class="danger" onclick="clearSavedRecords()">Xóa toàn bộ kho dữ liệu</button>
+    </section>
+  </main>
+
+  <script>
+    const normalRanges = {
+      "WBC": { "min": 3.50, "max": 9.50, "unit": "10^9/L" },
+      "Neu#": { "min": 1.80, "max": 6.30, "unit": "10^9/L" },
+      "Lym#": { "min": 1.10, "max": 3.20, "unit": "10^9/L" },
+      "Mon#": { "min": 0.10, "max": 0.60, "unit": "10^9/L" },
+      "Eos#": { "min": 0.02, "max": 0.52, "unit": "10^9/L" },
+      "Bas#": { "min": 0.00, "max": 0.06, "unit": "10^9/L" },
+      "Neu%": { "min": 40.0, "max": 75.0, "unit": "%" },
+      "Lym%": { "min": 20.0, "max": 50.0, "unit": "%" },
+      "Mon%": { "min": 3.0, "max": 10.0, "unit": "%" },
+      "Eos%": { "min": 0.4, "max": 8.0, "unit": "%" },
+      "Bas%": { "min": 0.0, "max": 1.0, "unit": "%" },
+      "RBC": { "min": 3.80, "max": 5.80, "unit": "10^12/L" },
+      "HGB": { "min": 115, "max": 175, "unit": "g/L" },
+      "HCT": { "min": 35.0, "max": 50.0, "unit": "%" },
+      "MCV": { "min": 82.0, "max": 100.0, "unit": "fL" },
+      "MCH": { "min": 27.0, "max": 34.0, "unit": "pg" },
+      "MCHC": { "min": 316, "max": 354, "unit": "g/L" },
+      "RDW-CV": { "min": 11.0, "max": 16.0, "unit": "%" },
+      "RDW-SD": { "min": 35.0, "max": 56.0, "unit": "fL" },
+      "PLT": { "min": 125, "max": 350, "unit": "10^9/L" },
+      "MPV": { "min": 6.5, "max": 12.0, "unit": "fL" },
+      "PDW": { "min": 9.0, "max": 17.0, "unit": "fL" },
+      "PCT": { "min": 0.108, "max": 0.282, "unit": "%" },
+      "PLCR": { "min": 11.0, "max": 45.0, "unit": "%" },
+      "PLCC": { "min": 30, "max": 90, "unit": "10^9/L" }
+    };
+
+    const groups = {
+      WBC: ["WBC", "Neu#", "Lym#", "Mon#", "Eos#", "Bas#", "Neu%", "Lym%", "Mon%", "Eos%", "Bas%"],
+      RBC: ["RBC", "HGB", "HCT", "MCV", "MCH", "MCHC", "RDW-CV", "RDW-SD"],
+      PLT: ["PLT", "MPV", "PDW", "PCT", "PLCR", "PLCC"]
+    };
+
+    function createParameterRows() {
+      const tbody = document.querySelector('#parameter-table');
+      tbody.innerHTML = '';
+      const displayRanges = getAdjustedRanges();
+      Object.keys(displayRanges).forEach((key) => {
+        const range = displayRanges[key];
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${key}</td>
+          <td><input type="number" step="any" id="input-${key}" placeholder="Nhập giá trị" /></td>
+          <td>${range.min} - ${range.max} ${range.unit}</td>
+          <td id="status-${key}" class="status-missing">Chưa nhập</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function parseValue(id) {
+      const input = document.getElementById(id);
+      if (!input) return null;
+      const raw = input.value.trim();
+      if (raw === '') return null;
+      const value = parseFloat(raw.replace(',', '.'));
+      return Number.isFinite(value) ? value : null;
+    }
+
+    function getInputValues() {
+      const values = {
+        sex: document.getElementById('sex').value,
+        age: parseValue('age'),
+        diagnosis: document.getElementById('diagnosis').value
+      };
+      Object.keys(normalRanges).forEach((key) => {
+        values[key] = parseValue(`input-${key}`);
+      });
+      return values;
+    }
+
+    // compare against provided range
+    function compareValue(key, value, range) {
+      if (!range) return { state: 'missing', label: 'Không có tham chiếu' };
+      if (value == null) return { state: 'missing', label: 'Chưa nhập' };
+      if (value < range.min) return { state: 'low', label: 'Thấp' };
+      if (value > range.max) return { state: 'high', label: 'Cao' };
+      return { state: 'normal', label: 'Bình thường' };
+    }
+
+    function percentDiff(value, range) {
+      if (value == null) return null;
+      const mid = (range.min + range.max) / 2;
+      if (mid === 0) return 0;
+      return ((value - mid) / mid) * 100;
+    }
+
+    function formatStatus({ state, label }, value, range) {
+      const diff = percentDiff(value, range);
+      const diffText = diff == null ? '' : ` &nbsp;(${value} ${range ? range.unit : ''}${diff ? `, ${diff.toFixed(1)}%` : ''})`;
+      return `<span class="status-${state}">${label}${diffText}</span>`;
+    }
+
+    function getAdjustedRanges(values) {
+      // start with stored or default ranges
+      const stored = JSON.parse(localStorage.getItem('bloodCountRanges') || 'null');
+      const base = stored || normalRanges;
+      // clone
+      const adjusted = JSON.parse(JSON.stringify(base));
+      const sex = values && values.sex ? values.sex : (document.getElementById('sex') ? document.getElementById('sex').value : '');
+      const age = values && typeof values.age === 'number' ? values.age : parseValue('age');
+
+      // sex-specific adjustments
+      if (sex === 'Nam') {
+        if (adjusted.HGB) { adjusted.HGB.min = 130; adjusted.HGB.max = 170; }
+        if (adjusted.RBC) { adjusted.RBC.min = 4.50; adjusted.RBC.max = 5.90; }
+        if (adjusted.HCT) { adjusted.HCT.min = 40.0; adjusted.HCT.max = 54.0; }
+      } else if (sex === 'Nữ') {
+        if (adjusted.HGB) { adjusted.HGB.min = 120; adjusted.HGB.max = 155; }
+        if (adjusted.RBC) { adjusted.RBC.min = 4.00; adjusted.RBC.max = 5.20; }
+        if (adjusted.HCT) { adjusted.HCT.min = 36.0; adjusted.HCT.max = 48.0; }
+      }
+
+      // age-based adjustments (simple rules)
+      if (typeof age === 'number' && age < 18) {
+        // pediatric: relax some ranges (fallback simple approach)
+        if (adjusted.HGB) { adjusted.HGB.min = Math.max(100, adjusted.HGB.min - 10); }
+      }
+
+      return adjusted;
+    }
+
+    function updateStatusCells(values) {
+      const ranges = getAdjustedRanges(values);
+      Object.keys(ranges).forEach((key) => {
+        const statusCell = document.getElementById(`status-${key}`);
+        const range = ranges[key];
+        if (statusCell) {
+          statusCell.innerHTML = formatStatus(compareValue(key, values[key], range), values[key], range);
+        }
+      });
+    }
+
+    function analyzeGroup(keys, values) {
+      const ranges = getAdjustedRanges(values);
+      const issues = [];
+      keys.forEach((key) => {
+        const result = compareValue(key, values[key], ranges[key]);
+        if (result.state === 'low') issues.push(`${key} thấp`);
+        else if (result.state === 'high') issues.push(`${key} cao`);
+      });
+      return issues;
+    }
+
+    function buildConclusions(values) {
+      const wbcIssues = analyzeGroup(groups.WBC, values);
+      const rbcIssues = analyzeGroup(groups.RBC, values);
+      const pltIssues = analyzeGroup(groups.PLT, values);
+
+      const conclusions = [];
+      if (wbcIssues.length === 0) conclusions.push('Nhóm bạch cầu: bình thường.');
+      else conclusions.push(`Nhóm bạch cầu: ${wbcIssues.join(', ')}.`);
+
+      if (rbcIssues.length === 0) conclusions.push('Nhóm hồng cầu: bình thường.');
+      else conclusions.push(`Nhóm hồng cầu: ${rbcIssues.join(', ')}.`);
+
+      if (pltIssues.length === 0) conclusions.push('Nhóm tiểu cầu: bình thường.');
+      else conclusions.push(`Nhóm tiểu cầu: ${pltIssues.join(', ')}.`);
+
+      const detailed = [];
+      const { WBC, HGB, MCV, MCHC, PLT, MPV, PLCR } = values;
+      const neuPercent = values['Neu%'];
+      const lymPercent = values['Lym%'];
+      const monPercent = values['Mon%'];
+      const eosPercent = values['Eos%'];
+      const basPercent = values['Bas%'];
+      const rdw = values['RDW-CV'];
+      const adjRanges = getAdjustedRanges(values);
+
+      function severityLabel(value, range) {
+        if (value == null || range == null) return '';
+        let pct = 0;
+        if (value > range.max) pct = ((value - range.max) / range.max) * 100;
+        else if (value < range.min) pct = ((range.min - value) / range.min) * 100;
+        if (pct < 20) return 'nhẹ';
+        if (pct < 50) return 'vừa';
+        return 'nặng';
+      }
+
+      // WBC patterns
+      if (WBC != null) {
+        if (WBC > adjRanges.WBC.max) {
+          const sev = severityLabel(WBC, adjRanges.WBC);
+          detailed.push(`WBC tăng (${sev}): có thể do nhiễm khuẩn hoặc viêm.`);
+        }
+        if (WBC < adjRanges.WBC.min) {
+          const sev = severityLabel(WBC, adjRanges.WBC);
+          detailed.push(`WBC giảm (${sev}): cân nhắc suy giảm miễn dịch, nhiễm virus hoặc thuốc.`);
+        }
+      }
+
+      // Anemia classification
+      if (HGB != null && HGB < adjRanges.HGB.min) {
+        if (MCV != null && MCV < adjRanges.MCV.min) detailed.push('Thiếu máu microcytic: nghi thiếu sắt hoặc mất máu mạn.');
+        else if (MCV != null && MCV > adjRanges.MCV.max) detailed.push('Thiếu máu macrocytic: nghi thiếu B12/folate hoặc rối loạn gan/métabol.');
+        else detailed.push('Thiếu máu normocytic: cân nhắc mất máu cấp, viêm mạn hoặc suy tủy.');
+        if (rdw != null && rdw > adjRanges['RDW-CV'].max) detailed.push('RDW tăng: gợi ý thiếu sắt hoặc hỗn hợp thiếu máu.');
+      }
+
+      // Platelets
+      if (PLT != null) {
+        if (PLT < adjRanges.PLT.min) detailed.push('Giảm tiểu cầu: cần đánh giá xuất huyết, thuốc hoặc rối loạn tủy.');
+        if (PLT > adjRanges.PLT.max) detailed.push('Tăng tiểu cầu: có thể do viêm mạn, nhiễm trùng hoặc rối loạn tủy.');
+      }
+      if (PLCR != null && PLCR > adjRanges.PLCR.max) detailed.push('PLCR cao: có tiểu cầu non, cân nhắc đánh giá chức năng tiểu cầu.');
+
+      // Differential patterns
+      if (neuPercent != null && neuPercent > adjRanges['Neu%'].max) detailed.push('Tỷ lệ neutrophil tăng: phù hợp nhiễm khuẩn cấp.');
+      if (lymPercent != null && lymPercent > adjRanges['Lym%'].max) detailed.push('Tỷ lệ lymphocyte tăng: phù hợp nhiễm virus hoặc viêm mạn.');
+      if (monPercent != null && monPercent > adjRanges['Mon%'].max) detailed.push('Tỷ lệ mono tăng: cân nhắc nhiễm trùng mạn, viêm hoặc phục hồi sau nhiễm.');
+
+      // Inconsistency checks between absolute and percent
+      const inconsistencies = [];
+      if (WBC != null && neuPercent != null && values['Neu#'] != null) {
+        const expectedNeuAbs = WBC * (neuPercent / 100);
+        const absNeu = values['Neu#'];
+        const rel = Math.abs(expectedNeuAbs - absNeu) / Math.max(expectedNeuAbs, 0.1);
+        if (rel > 0.35) inconsistencies.push('Sai lệch giữa `Neu#` và `Neu%`: kiểm tra lại giá trị nhập.');
+      }
+
+      // Recommendations extension
+      const recommendation = [];
+      if (HGB != null && HGB < adjRanges.HGB.min) {
+        if (MCV != null && MCV < adjRanges.MCV.min) recommendation.push('Xét nghiệm sắt, ferritin, TIBC.');
+        if (MCV != null && MCV > adjRanges.MCV.max) recommendation.push('Xét nghiệm vitamin B12, folate, chức năng gan.');
+        if (MCV != null && MCV >= adjRanges.MCV.min && MCV <= adjRanges.MCV.max) recommendation.push('Xét nghiệm chức năng thận, định lượng EPO, tìm nguồn chảy máu.');
+      }
+      if (WBC != null) {
+        if (WBC > adjRanges.WBC.max) recommendation.push('CRP, procalcitonin, cấy máu/đàm nếu nghi nhiễm khuẩn.');
+        if (WBC < adjRanges.WBC.min) recommendation.push('Xét nghiệm miễn dịch, kiểm tra thuốc, sàng lọc virus (HIV, HBV, HCV) nếu cần).');
+      }
+      if (PLT != null) {
+        if (PLT < adjRanges.PLT.min) recommendation.push('Đánh giá đông máu (PT/INR, aPTT), D-dimer, hội chứng giảm tiểu cầu.');
+        if (PLT > adjRanges.PLT.max) recommendation.push('Đánh giá chức năng tiểu cầu, fibrinogen, và xét nghiệm tủy xương nếu cần.');
+      }
+      if (MPV != null && MPV > adjRanges.MPV.max) recommendation.push('MPV cao: đánh giá tiểu cầu non và chức năng tiểu cầu.');
+      if (MCV != null && MCV > adjRanges.MCV.max) recommendation.push('MCV cao: đánh giá thiếu B12/folate, nghiện rượu, bệnh gan.');
+
+      // Merge and limit recommendations
+      const finalRecommendations = [...new Set(recommendation.concat(Object.values(inconsistencies)))].slice(0, 12);
+
+      // Suggested diagnoses based on patterns (using adjusted ranges)
+      const diagnoses = [];
+      // infection patterns
+      if (WBC != null && (WBC >= 15 || (WBC > adjRanges.WBC.max && neuPercent != null && neuPercent > adjRanges['Neu%'].max))) diagnoses.push('Nhiễm khuẩn cấp (nghi)');
+      if (lymPercent != null && lymPercent > adjRanges['Lym%'].max && (WBC == null || WBC <= adjRanges.WBC.max)) diagnoses.push('Nhiễm virus (nghi)');
+
+      // anemia patterns
+      if (HGB != null && HGB < adjRanges.HGB.min) {
+        if (MCV != null && MCV < adjRanges.MCV.min) diagnoses.push('Thiếu máu do thiếu sắt (nghi)');
+        else if (MCV != null && MCV > adjRanges.MCV.max) diagnoses.push('Thiếu máu do thiếu B12/folate (nghi)');
+        else diagnoses.push('Thiếu máu (nghi): cân nhắc mất máu cấp/mạn hoặc bệnh mạn.');
+        if (rdw != null && rdw > adjRanges['RDW-CV'].max) diagnoses.push('Thiếu sắt nghi do RDW tăng.');
+      }
+
+      // platelet-specific diagnoses
+      if (PLT != null && PLT < adjRanges.PLT.min) {
+        // isolated thrombocytopenia suggests ITP if others normal
+        const wbcStat = compareValue('WBC', WBC, adjRanges).state;
+        const hgbStat = compareValue('HGB', HGB, adjRanges).state;
+        if (wbcStat === 'normal' && hgbStat === 'normal' && PLT < 100) diagnoses.push('ITP (giảm tiểu cầu tự miễn) (nghi)');
+        diagnoses.push('Giảm tiểu cầu (nghi): ITP, thuốc, rối loạn tủy.');
+      }
+      if (PLT != null && PLT > adjRanges.PLT.max) {
+        diagnoses.push('Tăng tiểu cầu (nghi): phản ứng viêm, thiếu sắt hoặc bệnh tủy.');
+        if (PLT > 600) diagnoses.push('Nghi rối loạn tăng sản tủy (MPN) (nghi)');
+      }
+
+      // pancytopenia -> consider aplastic anemia / bone marrow failure / SLE
+      const lowCounts = [compareValue('WBC', WBC, adjRanges).state === 'low', compareValue('HGB', HGB, adjRanges).state === 'low', compareValue('PLT', PLT, adjRanges).state === 'low'].filter(Boolean).length;
+      if (lowCounts >= 3) diagnoses.push('Pancytopenia: cân nhắc suy tủy hoặc rối loạn tủy xương (nghi)');
+      else if (lowCounts >= 2) diagnoses.push('Nhiều dòng tế bào giảm: cân nhắc SLE, suy tủy hoặc rối loạn miễn dịch (nghi)');
+
+      // sepsis / severe infection if extreme values
+      if ((WBC != null && WBC >= 20) || (WBC != null && WBC < adjRanges.WBC.min && neuPercent != null && neuPercent > adjRanges['Neu%'].max)) {
+        diagnoses.push('Nhiễm khuẩn nặng / Sepsis (nghi)');
+      }
+
+      // myeloproliferative suspicion
+      if ((HGB != null && HGB > adjRanges.HGB.max) || (values.HCT != null && values.HCT > adjRanges.HCT.max)) diagnoses.push('Nghi tăng sinh tủy (polycythemia/MPN) (nghi)');
+
+      if (inconsistencies.length > 0) diagnoses.push('Có sai lệch dữ liệu (kiểm tra lại Neu#/Neu%).');
+
+      // Apply custom diagnosis rules from editor (JSON DSL)
+      try {
+        const rules = JSON.parse(localStorage.getItem('bloodCountDiagnosisRules') || '[]');
+        rules.forEach((rule) => {
+          if (!rule.conditions || !Array.isArray(rule.conditions)) return;
+          if (evaluateRuleNode(rule, values)) diagnoses.push(rule.name || 'Quy tắc chưa đặt tên');
+        });
+      } catch (e) {
+        // ignore parse errors
+      }
+      return {
+        groupSummaries: [
+          { title: 'Bạch cầu', summary: wbcIssues.length === 0 ? 'Bình thường.' : wbcIssues.join(', ') + '.' },
+          { title: 'Hồng cầu', summary: rbcIssues.length === 0 ? 'Bình thường.' : rbcIssues.join(', ') + '.' },
+          { title: 'Tiểu cầu', summary: pltIssues.length === 0 ? 'Bình thường.' : pltIssues.join(', ') + '.' }
+        ],
+        finalText: [
+          `Bệnh nhân: ${values.sex || 'Chưa chọn giới tính'}, tuổi ${values.age != null ? values.age : 'chưa nhập'}.`,
+          values.diagnosis ? `Chẩn đoán / ghi chú: ${values.diagnosis}.` : 'Không có chẩn đoán bổ sung.',
+          ...detailed
+        ].join(' '),
+        recommendations: finalRecommendations,
+        diagnoses,
+        extra: (detailed.length === 0 && inconsistencies.length === 0) ? 'Không có dấu hiệu bất thường rõ ràng. Kết hợp lâm sàng để đưa ra chẩn đoán chính xác.' : (detailed.concat(inconsistencies).join(' '))
+      };
+    }
+
+    function analyzeResults() {
+      const values = getInputValues();
+      updateStatusCells(values);
+      const resultSection = document.getElementById('results');
+      const finalSummary = document.getElementById('final-summary');
+      const groupContainer = document.getElementById('group-summaries');
+      const recommendationList = document.getElementById('recommendations');
+      const extraComments = document.getElementById('extra-comments');
+      const diagnosesDiv = document.getElementById('diagnoses');
+
+      const analysis = buildConclusions(values);
+      finalSummary.textContent = analysis.finalText;
+      groupContainer.innerHTML = analysis.groupSummaries.map((item) => `
+        <div class="summary-item">
+          <div class="summary-label">${item.title}</div>
+          <div>${item.summary}</div>
+        </div>
+      `).join('');
+      recommendationList.innerHTML = analysis.recommendations.length > 0
+        ? analysis.recommendations.map((r) => `<li>${r}</li>`).join('')
+        : '<li>Không có đề nghị xét nghiệm bổ sung rõ ràng.</li>';
+      extraComments.textContent = analysis.extra;
+      diagnosesDiv.innerHTML = analysis.diagnoses && analysis.diagnoses.length > 0
+        ? `<ul>${analysis.diagnoses.map(d => `<li><strong>${d}</strong></li>`).join('')}</ul>`
+        : '<div>Không có chẩn đoán gợi ý rõ ràng.</div>';
+      resultSection.style.display = 'block';
+    }
+
+    function saveCurrentRecord() {
+      const values = getInputValues();
+      const analysis = buildConclusions(values);
+      const savedRecords = JSON.parse(localStorage.getItem('bloodCountRecords') || '[]');
+      savedRecords.unshift({
+        id: Date.now(),
+        timestamp: new Date().toLocaleString('vi-VN'),
+        sex: values.sex,
+        age: values.age,
+        diagnosis: values.diagnosis,
+        values: Object.fromEntries(Object.entries(values).filter(([k]) => k in getAdjustedRanges(values))),
+        summary: analysis.finalText,
+        groups: analysis.groupSummaries
+      });
+      localStorage.setItem('bloodCountRecords', JSON.stringify(savedRecords));
+      loadSavedRecords();
+      alert('Đã lưu bản ghi vào kho dữ liệu.');
+    }
+
+    function loadSavedRecords() {
+      const savedRecords = JSON.parse(localStorage.getItem('bloodCountRecords') || '[]');
+      const list = document.getElementById('saved-records');
+      list.innerHTML = savedRecords.length === 0
+        ? '<li>Chưa có bản ghi nào.</li>'
+        : savedRecords.map((record) => `
+          <li>
+            <div class="summary-item">
+              <span><strong>${record.timestamp}</strong></span>
+              <span>${record.sex || 'Giới tính chưa chọn'}, tuổi ${record.age != null ? record.age : 'chưa nhập'}</span>
+            </div>
+            <p><strong>Ghi chú:</strong> ${record.diagnosis || 'Không có'}</p>
+            <p><strong>Tóm tắt:</strong> ${record.summary}</p>
+          </li>
+        `).join('');
+    }
+
+    function clearSavedRecords() {
+      if (!confirm('Xác nhận xóa toàn bộ kho dữ liệu?')) return;
+      localStorage.removeItem('bloodCountRecords');
+      loadSavedRecords();
+    }
+
+    function clearForm() {
+      document.getElementById('sex').value = '';
+      document.getElementById('age').value = '';
+      document.getElementById('diagnosis').value = '';
+      Object.keys(normalRanges).forEach((key) => {
+        const el = document.getElementById(`input-${key}`);
+        if (el) el.value = '';
+        const st = document.getElementById(`status-${key}`);
+        if (st) st.innerHTML = '<span class="status-missing">Chưa nhập</span>';
+      });
+      document.getElementById('results').style.display = 'none';
+    }
+
+    function exportRecords() {
+      const savedRecords = localStorage.getItem('bloodCountRecords');
+      if (!savedRecords) {
+        alert('Kho dữ liệu trống.');
+        return;
+      }
+      const blob = new Blob([savedRecords], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'blood-count-records.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    createParameterRows();
+    loadSavedRecords();
+    // load settings UI
+    function loadSettingsEditor() {
+      const storedRanges = localStorage.getItem('bloodCountRanges');
+      document.getElementById('ranges-json').value = storedRanges || JSON.stringify(normalRanges, null, 2);
+      const storedDiag = localStorage.getItem('bloodCountDiagnosisRules');
+      document.getElementById('diag-json').value = storedDiag || JSON.stringify([
+        {
+          "name": "Nhiễm khuẩn cấp (nghi)",
+          "logic": "AND",
+          "conditions": [
+            {"key":"WBC","op":">","value":10},
+            {"key":"Neu%","op":">","value":70}
+          ]
+        },
+        {
+          "name": "Nhiễm virus (nghi)",
+          "logic": "AND",
+          "conditions": [
+            {"key":"Lym%","op":">","value":50},
+            {"key":"WBC","op":"<=","value":10}
+          ]
+        },
+        {
+          "name": "ITP (giảm tiểu cầu tự miễn) (nghi)",
+          "logic": "AND",
+          "conditions": [
+            {"key":"PLT","op":"<","value":100},
+            {"key":"WBC","op":">=","value":4},
+            {"key":"WBC","op":"<=","value":10},
+            {"key":"HGB","op":">=","value":115}
+          ]
+        },
+        {
+          "name": "Pancytopenia / Suy tủy (nghi)",
+          "logic": "AND",
+          "conditions": [
+            {"key":"WBC","op":"<","value":4},
+            {"key":"HGB","op":"<","value":120},
+            {"key":"PLT","op":"<","value":125}
+          ]
+        },
+        {
+          "name": "Sepsis / Nhiễm khuẩn nặng (nghi)",
+          "logic": "OR",
+          "conditions": [
+            {
+              "logic": "AND",
+              "conditions": [
+                {"key":"WBC","op":">=","value":15},
+                {"key":"Neu%","op":">","value":75}
+              ]
+            },
+            {
+              "logic": "AND",
+              "conditions": [
+                {"key":"WBC","op":"<","value":3},
+                {"key":"Neu%","op":">","value":80}
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Thiếu máu do thiếu sắt (nghi)",
+          "logic": "AND",
+          "conditions": [
+            {"key":"HGB","op":"<","value":120},
+            {"key":"MCV","op":"<","value":82},
+            {"key":"RDW-CV","op":">","value":16}
+          ]
+        },
+        {
+          "name": "Thiếu máu B12 / folate (nghi)",
+          "logic": "AND",
+          "conditions": [
+            {"key":"HGB","op":"<","value":120},
+            {"key":"MCV","op":">","value":100},
+            {"key":"MCH","op":">","value":34}
+          ]
+        },
+        {
+          "name": "Nghi tăng sản tủy / MPN (nghi)",
+          "logic": "OR",
+          "conditions": [
+            {"key":"HGB","op":">","value":170},
+            {"key":"HCT","op":">","value":54},
+            {"key":"PLT","op":">","value":600}
+          ]
+        }
+      ], null, 2);
+      const storedUrl = localStorage.getItem('bloodCountSyncUrl') || '';
+      const storedToken = localStorage.getItem('bloodCountSyncToken') || '';
+      const su = document.getElementById('sync-url');
+      const st = document.getElementById('sync-token');
+      if (su) su.value = storedUrl;
+      if (st) st.value = storedToken;
+    }
+
+    function applyRangesFromEditor() {
+      try {
+        const parsed = JSON.parse(document.getElementById('ranges-json').value);
+        localStorage.setItem('bloodCountRanges', JSON.stringify(parsed));
+        createParameterRows();
+        alert('Đã áp dụng dải tham chiếu mới.');
+      } catch (e) {
+        alert('JSON không hợp lệ: ' + e.message);
+      }
+    }
+
+    function resetRanges() {
+      localStorage.removeItem('bloodCountRanges');
+      document.getElementById('ranges-json').value = JSON.stringify(normalRanges, null, 2);
+      createParameterRows();
+      alert('Đã tải lại dải tham chiếu mặc định.');
+    }
+
+    // Diagnosis rules editor: simple JSON DSL with conditions
+    function evaluateRuleNode(node, values) {
+      if (!node) return false;
+
+      if (Array.isArray(node.conditions)) {
+        const logic = (node.logic || 'AND').toUpperCase();
+        const results = node.conditions.map((child) => evaluateRuleNode(child, values));
+        const ok = logic === 'OR' ? results.some(Boolean) : results.every(Boolean);
+        return node.not ? !ok : ok;
+      }
+
+      const key = node.key;
+      const op = node.op;
+      const value = node.hasOwnProperty('value') ? node.value : null;
+      const not = !!node.not;
+      const compareTo = node.valueKey ? values[node.valueKey] : value;
+      const left = values[key];
+      if (left == null || compareTo == null) return false;
+      let res = false;
+      switch (op) {
+        case '<': res = left < compareTo; break;
+        case '<=': res = left <= compareTo; break;
+        case '>': res = left > compareTo; break;
+        case '>=': res = left >= compareTo; break;
+        case '==': res = left == compareTo; break;
+        case '!=': res = left != compareTo; break;
+        default: res = false;
+      }
+      return not ? !res : res;
+    }
+
+    function applyDiagRulesFromEditor() {
+      try {
+        const parsed = JSON.parse(document.getElementById('diag-json').value);
+        localStorage.setItem('bloodCountDiagnosisRules', JSON.stringify(parsed));
+        alert('Đã áp dụng quy tắc chẩn đoán mới.');
+      } catch (e) {
+        alert('JSON không hợp lệ: ' + e.message);
+      }
+    }
+
+    // save sync settings when user edits
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'sync-url') localStorage.setItem('bloodCountSyncUrl', e.target.value.trim());
+      if (e.target && e.target.id === 'sync-token') localStorage.setItem('bloodCountSyncToken', e.target.value.trim());
+    });
+
+    // Server sync: POST ranges and diagnosis rules to provided URL (and GET to pull)
+    async function syncToServer() {
+      const url = document.getElementById('sync-url').value.trim();
+      const token = document.getElementById('sync-token').value.trim();
+      if (!url) { alert('Vui lòng nhập URL API để đồng bộ.'); return; }
+      const payload = {
+        ranges: JSON.parse(localStorage.getItem('bloodCountRanges') || JSON.stringify(normalRanges)),
+        diagRules: JSON.parse(localStorage.getItem('bloodCountDiagnosisRules') || '[]')
+      };
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { 'Authorization': `Bearer ${token}` } : {}),
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`Server trả về ${res.status}`);
+        alert('Đồng bộ thành công.');
+      } catch (e) {
+        alert('Đồng bộ thất bại: ' + e.message);
+      }
+    }
+
+    async function pullFromServer() {
+      const url = document.getElementById('sync-url').value.trim();
+      const token = document.getElementById('sync-token').value.trim();
+      if (!url) { alert('Vui lòng nhập URL API để lấy quy tắc.'); return; }
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        if (!res.ok) throw new Error(`Server trả về ${res.status}`);
+        const data = await res.json();
+        if (data.ranges) {
+          localStorage.setItem('bloodCountRanges', JSON.stringify(data.ranges));
+        }
+        if (data.diagRules) {
+          localStorage.setItem('bloodCountDiagnosisRules', JSON.stringify(data.diagRules));
+        }
+        loadSettingsEditor();
+        createParameterRows();
+        alert('Lấy quy tắc từ server thành công.');
+      } catch (e) {
+        alert('Lấy quy tắc thất bại: ' + e.message);
+      }
+    }
+
+    function resetDiagRules() {
+      localStorage.removeItem('bloodCountDiagnosisRules');
+      loadSettingsEditor();
+      alert('Đã tải lại quy tắc chẩn đoán mặc định.');
+    }
+
+    loadSettingsEditor();
+  </script>
+</body>
+</html>
